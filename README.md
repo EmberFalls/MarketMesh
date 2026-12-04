@@ -51,11 +51,11 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Choose stocks, date range, and correlation threshold in the sidebar. Pages cover the graph dashboard, graph algorithms and matrices, walk counts and generating functions, recurrence simulation, modular arithmetic and CRT, graph stress tests, and math explanations.
+Choose a dataset, stocks, date range, and correlation threshold in the sidebar. **Use classroom demo** resets to all ten stocks and a 0.50 threshold for a more connected example. Pages cover the graph dashboard, graph algorithms and matrices, walk counts and generating functions, recurrence simulation, modular arithmetic and CRT, threshold comparison, rolling-window comparison, graph stress tests, and math explanations.
 
 ## Data format
 
-Each CSV in `data/` requires a date and close-price column; common NSE headings such as `Date` / `Close Price` and `CH_TIMESTAMP` / `CLOSE_PRICE` are accepted. The included ticker files are real NSE EQ-series daily close prices for January–March 2024. Refresh them from the [NSE Security-wise Archives](https://www.nseindia.com/report-detail/eq_security) with `python scripts/fetch_nse_history.py`; check NSE's current data terms before redistribution. Synthetic educational examples can be regenerated separately with `python generate_demo_data.py` into `data/synthetic-demo/`. To use other real data, upload CSVs in the app sidebar. The filename (without `.csv`) is used as the symbol; uploaded files override local files with matching names. MarketMesh aligns selected series on common dates and calculates percentage returns before correlation.
+Each CSV requires a date and close-price column; common NSE headings such as `Date` / `Close Price` and `CH_TIMESTAMP` / `CLOSE_PRICE` are accepted. The original `data/` files are NSE EQ-series daily closes for January–March 2024. The separate `data/extended/` dataset contains Yahoo Finance daily closes for January 2022–November 2026, retrieved on December 4, 2026; it maps Yahoo's current `TMPV.NS` history to the project's `TATAMOTORS` label. Refresh that dataset with `python scripts/fetch_extended_history.py` (or pass `--from YYYY-MM-DD --to YYYY-MM-DD`). Refresh the original NSE sample with `python scripts/fetch_nse_history.py`. Check the providers' current data terms before redistributing either dataset. Synthetic educational examples can be regenerated separately with `python generate_demo_data.py` into `data/synthetic-demo/`. To use other real data, upload CSVs in the app sidebar. The filename (without `.csv`) is used as the symbol; uploaded files override the selected dataset's local files with matching names. MarketMesh aligns selected series on common dates and calculates percentage returns before correlation.
 
 ## Mathematical notes
 
@@ -65,6 +65,8 @@ Each CSV in `data/` requires a date and close-price column; common NSE headings 
 - Generating functions derived from finite walk samples are truncated polynomials, not claimed rational closed forms.
 - CRT currently requires pairwise-coprime moduli.
 - The cycle analyzer models simulated periodic constraints; it does not identify or forecast market cycles.
+- The extended Yahoo Finance dataset uses the provider's daily `Close` field and may differ from the NSE archive sample's unadjusted `Close Price` values.
+- Threshold and rolling-window comparisons describe sensitivity in historical samples; they are not future relationship estimates.
 
 ## Tests
 

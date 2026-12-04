@@ -35,31 +35,44 @@ st.info("Included CSVs contain historical NSE data. This application demonstrate
 
 with st.sidebar:
     st.header("Network inputs")
+    data_sources = {
+        "Extended historical (2022–2026)": ROOT / "data" / "extended",
+        "NSE classroom sample (2024 Q1)": ROOT / "data",
+    }
+    data_source = st.selectbox("Historical dataset", list(data_sources), index=0)
     uploaded_files = st.file_uploader("Add historical CSV files", type=["csv"], accept_multiple_files=True, help="Each file needs Date and Close columns. The filename (without .csv) becomes its stock symbol.")
     uploaded_csvs = {Path(upload.name).stem: upload.getvalue() for upload in uploaded_files}
-    manager = StockDataManager(ROOT / "data", uploaded_csvs=uploaded_csvs)
+    manager = StockDataManager(data_sources[data_source], uploaded_csvs=uploaded_csvs)
     available = manager.available_stocks()
     if uploaded_csvs:
-        st.caption("Uploaded CSVs override local data files with the same filename symbol.")
+        st.caption("Uploaded CSVs override files in the selected dataset with the same filename symbol.")
     if not available:
         st.error("No stock CSV files found or uploaded.")
         st.stop()
-    default_config = {"stocks": available[: min(8, len(available))], "start": date(2024, 1, 1), "end": date(2024, 3, 29), "threshold": 0.65, "include_negative": False}
+    date_source = StockDataManager(data_sources[data_source]).load_stock(available[0])
+    source_start, source_end = date_source.index.min().date(), date_source.index.max().date()
+    default_config = {"data_source": data_source, "stocks": list(available), "start": source_start, "end": source_end, "threshold": 0.5, "include_negative": False}
+    if st.session_state.get("marketmesh_config", {}).get("data_source") != data_source:
+        st.session_state["marketmesh_config"] = default_config
     st.session_state.setdefault("marketmesh_config", default_config)
     current_config = st.session_state["marketmesh_config"]
     with st.form("network_inputs"):
         configured_stocks = [s for s in current_config["stocks"] if s in available]
-        input_stocks = st.multiselect("Stocks", available, default=configured_stocks or available[: min(8, len(available))], help="Select at least two stocks with overlapping dates.")
+        input_stocks = st.multiselect("Stocks", available, default=configured_stocks or list(available), help="Select at least two stocks with overlapping dates.")
         input_start = st.date_input("Start date", value=current_config["start"])
         input_end = st.date_input("End date", value=current_config["end"])
         input_threshold = st.slider("Correlation threshold", 0.0, 1.0, float(current_config["threshold"]), 0.01)
         input_negative = st.checkbox("Include strong negative correlations", value=current_config["include_negative"])
-        build_graph = st.form_submit_button("Build Graph", type="primary")
-    if build_graph:
-        st.session_state["marketmesh_config"] = {"stocks": input_stocks, "start": input_start, "end": input_end, "threshold": input_threshold, "include_negative": input_negative}
+        build_col, demo_col = st.columns(2)
+        build_graph = build_col.form_submit_button("Build Graph", type="primary")
+        demo_graph = demo_col.form_submit_button("Use classroom demo")
+    if demo_graph:
+        st.session_state["marketmesh_config"] = {"data_source": data_source, "stocks": list(available), "start": source_start, "end": source_end, "threshold": 0.5, "include_negative": False}
+    elif build_graph:
+        st.session_state["marketmesh_config"] = {"data_source": data_source, "stocks": input_stocks, "start": input_start, "end": input_end, "threshold": input_threshold, "include_negative": input_negative}
     st.caption("An undirected edge is created when return correlation meets the selected threshold. Default rule: corr ≥ threshold.")
 
-page = st.sidebar.radio("Explore", ["Dashboard & Graph", "Graph Analysis", "Walks & Generating Functions", "Recurrence Lab", "Modular Cycle Analyzer", "Stress Test", "Math Guide"])
+page = st.sidebar.radio("Explore", ["Dashboard & Graph", "Graph Analysis", "Walks & Generating Functions", "Recurrence Lab", "Modular Cycle Analyzer", "Threshold Comparison", "Rolling Windows", "Stress Test", "Math Guide"])
 config = st.session_state["marketmesh_config"]
 selected, start, end, threshold, include_negative = config["stocks"], config["start"], config["end"], config["threshold"], config["include_negative"]
 if len(selected) < 2:
@@ -357,6 +370,71 @@ elif page == "Modular Cycle Analyzer":
                 st.caption("Each congruence is a simulated repeating event pattern, not a claim that real stock prices are periodic. The combined period is the product of the pairwise-coprime cycle lengths.")
             except ValueError as exc:
                 st.error(str(exc))
+
+elif page == "Threshold Comparison":
+    st.subheader("How the correlation threshold changes the graph")
+    st.write("This comparison reuses the current return-correlation matrix and rebuilds the graph at each threshold. It describes sensitivity to the rule, not a universally correct cutoff.")
+    low, high = st.slider("Threshold range", 0.0, 1.0, (0.25, 0.80), 0.05)
+    thresholds = [step / 100 for step in range(round(low * 100), round(high * 100) + 1, 5)]
+    comparison_rows = []
+    for level in thresholds:
+        candidate_graph = StockGraph().build_graph(selected, correlations, level, include_negative)
+        component_count = nx.number_connected_components(candidate_graph)
+        cycle_count = len(GraphAlgorithms.cycles(candidate_graph))
+        degrees = dict(candidate_graph.degree())
+        comparison_rows.append({
+            "Threshold": level,
+            "Edges": candidate_graph.number_of_edges(),
+            "Components": component_count,
+            "Cycle basis": cycle_count,
+            "Highest degree": max(degrees.values(), default=0),
+        })
+    comparison = pd.DataFrame(comparison_rows).set_index("Threshold")
+    st.line_chart(comparison[["Edges", "Components", "Cycle basis"]])
+    st.dataframe(comparison.reset_index(), hide_index=True, width="stretch")
+    st.caption(f"Current graph threshold: {threshold:.2f}. Every point uses the same stocks, date range, and {'absolute correlation' if include_negative else 'positive correlation'} rule.")
+
+elif page == "Rolling Windows":
+    st.subheader("Relationship graphs across rolling time windows")
+    st.write("Each window recalculates daily returns and Pearson correlations before rebuilding the graph. Overlapping windows make changes over time easier to compare; they do not forecast future relationships.")
+    if len(prices) < 22:
+        st.info("Choose a broader date range to compare rolling windows.")
+    else:
+        max_window = min(250, len(prices) - 1)
+        window_size = st.slider("Window length (trading days)", 20, max_window, min(120, max_window), 10)
+        step_options = [size for size in (10, 20, 30, 60, 90) if size <= max_window]
+        default_stride = max((size for size in step_options if size <= 30), default=step_options[0])
+        stride = st.select_slider("Step between windows (trading days)", options=step_options, value=default_stride)
+        rolling_rows = []
+        rolling_graphs = []
+        for start_index in range(0, len(prices) - window_size, stride):
+            window_prices = prices.iloc[start_index : start_index + window_size + 1]
+            window_returns = manager.calculate_returns(window_prices)
+            if len(window_returns) < 2:
+                continue
+            window_correlations = RelationshipAnalyzer.correlation_matrix(window_returns)
+            window_graph = StockGraph().build_graph(selected, window_correlations, threshold, include_negative)
+            degrees = dict(window_graph.degree())
+            rolling_rows.append({
+                "Window start": window_prices.index.min(),
+                "Window end": window_prices.index.max(),
+                "Edges": window_graph.number_of_edges(),
+                "Components": nx.number_connected_components(window_graph),
+                "Cycle basis": len(GraphAlgorithms.cycles(window_graph)),
+                "Highest degree": max(degrees.values(), default=0),
+            })
+            rolling_graphs.append(window_graph)
+        if rolling_rows:
+            rolling = pd.DataFrame(rolling_rows)
+            chart_data = rolling.set_index("Window end")[["Edges", "Components", "Cycle basis", "Highest degree"]]
+            st.line_chart(chart_data)
+            st.dataframe(rolling, hide_index=True, width="stretch")
+            selected_window = st.slider("Inspect window number", 1, len(rolling_graphs), len(rolling_graphs)) - 1
+            inspected = rolling.iloc[selected_window]
+            st.caption(f"Window: {inspected['Window start'].date()} to {inspected['Window end'].date()} · threshold {threshold:.2f}")
+            st.plotly_chart(graph_figure(rolling_graphs[selected_window]), width="stretch", key="rolling_window_graph")
+        else:
+            st.info("There are not enough observations to build a rolling comparison.")
 
 elif page == "Stress Test":
     st.subheader("Graph Stress Test")
