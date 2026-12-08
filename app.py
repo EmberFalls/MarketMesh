@@ -28,12 +28,18 @@ SECTORS = {
     "AXISBANK": "Banking", "TATAMOTORS": "Automobile", "M&M": "Automobile",
 }
 
-st.set_page_config(page_title="MarketMesh", page_icon="🕸️", layout="wide")
-st.title("MarketMesh")
-st.caption("A Discrete Mathematics-Based Stock Market Network Analyzer")
-st.info("Included CSVs contain historical NSE data. This application demonstrates historical mathematical analysis, not stock forecasts or financial advice.")
+st.set_page_config(page_title="MarketMesh", page_icon="🕸️", layout="wide", initial_sidebar_state="expanded")
+
+if st.session_state.get("marketmesh_view", "landing") == "landing":
+    from marketmesh.landing import render_landing
+
+    render_landing(ROOT / "assets" / "marketmesh-landing-bg.jpg")
+    st.stop()
 
 with st.sidebar:
+    if st.button("← Landing page", use_container_width=True):
+        st.session_state["marketmesh_view"] = "landing"
+        st.rerun()
     st.header("Network inputs")
     data_sources = {
         "Extended historical (2022–2026)": ROOT / "data" / "extended",
