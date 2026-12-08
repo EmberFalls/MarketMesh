@@ -30,11 +30,23 @@ SECTORS = {
 
 st.set_page_config(page_title="MarketMesh", page_icon="🕸️", layout="wide", initial_sidebar_state="expanded")
 
-if st.session_state.get("marketmesh_view", "landing") == "landing":
+marketmesh_view = st.session_state.get("marketmesh_view", "landing")
+
+if marketmesh_view == "landing":
     from marketmesh.landing import render_landing
 
     render_landing(ROOT / "assets" / "marketmesh-landing-bg.jpg")
     st.stop()
+
+if marketmesh_view in {"login", "signup"}:
+    from marketmesh.auth_pages import render_auth_page
+
+    render_auth_page(marketmesh_view, ROOT / "assets" / "marketmesh-landing-bg.jpg")
+    st.stop()
+
+from marketmesh.theme import apply_analyzer_theme
+
+apply_analyzer_theme()
 
 with st.sidebar:
     if st.button("← Landing page", use_container_width=True):
@@ -145,7 +157,7 @@ def graph_figure(g, colors=None):
         marker=dict(size=[16 + 3 * degrees[n] for n in g.nodes], color=[colors.get(n, "#2563eb") if colors else "#2563eb" for n in g.nodes], line=dict(width=1, color="white")),
     )
     fig = go.Figure(edge_traces + [node_trace])
-    fig.update_layout(height=490, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(visible=False), yaxis=dict(visible=False), plot_bgcolor="white", paper_bgcolor="white")
+    fig.update_layout(height=490, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(visible=False), yaxis=dict(visible=False), plot_bgcolor="#f7f8f6", paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
 
