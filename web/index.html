@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132d59">
+  <title>MarketMesh — Markets are made of relationships</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="MarketMesh home"><span class="brand-mark">◌</span> MarketMesh</a>
+      <nav class="top-actions" id="guestActions">
+        <button class="button button-quiet" data-view="login">Log in</button>
+        <button class="button button-light" data-view="signup">Sign up <span aria-hidden="true">↗</span></button>
+      </nav>
+      <nav class="top-actions hidden" id="userActions">
+        <span class="user-pill" id="userName"></span>
+        <button class="button button-quiet" id="logoutButton">Log out</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> A DISCRETE MATHEMATICS EXPLORATION</div>
+          <h1>Markets are made<br>of <em>relationships.</em></h1>
+          <p class="hero-lede">Explore how companies move together. Turn historical market data into a network you can see, question, and understand.</p>
+          <div class="hero-buttons">
+            <button class="button button-primary" id="openAnalyzer">Explore the analyzer <span aria-hidden="true">→</span></button>
+            <button class="text-link" data-view="signup">Create a free profile <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="hero-note"><span class="note-line"></span> A clearer view of the connections changes the way you read the whole.</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+          <div class="art-core"><span class="core-ring"></span><span class="core-dot"></span></div>
+          <span class="node node-a">TCS</span><span class="node node-b">INFY</span><span class="node node-c">HDFC</span>
+          <span class="node node-d">RELIANCE</span><span class="node node-e">WIPRO</span>
+          <span class="spark spark-a"></span><span class="spark spark-b"></span><span class="spark spark-c"></span>
+        </div>
+        <div class="hero-bottom"><span>Historical data · Network science · Discrete math</span><span>Scroll to explore ↓</span></div>
+      </section>
+
+      <section class="intro-band">
+        <div class="section-kicker">THE IDEA</div>
+        <div><h2>From price history<br>to a living network.</h2><p>Each company becomes a vertex. When daily returns move closely together, a line connects them. Adjust the rules, explore the graph, and see what changes.</p></div>
+        <div class="intro-stat"><strong>01</strong><span>Choose a set<br>of companies</span></div>
+        <div class="intro-stat"><strong>02</strong><span>Find the links<br>in their returns</span></div>
+        <div class="intro-stat"><strong>03</strong><span>Explore the<br>shape they form</span></div>
+      </section>
+
+      <section class="explore-section" id="explore">
+        <div class="explore-heading"><div><div class="section-kicker">EXPLORE THE IDEAS</div><h2>Read the market<br>as a network.</h2></div><p>Follow a connection from the data beneath it to the mathematical ideas it reveals.</p></div>
+        <div class="idea-grid">
+          <article class="idea-column"><span class="idea-index">01 / DATA</span><h3>Market relationships</h3><a href="#analyzer" data-view="analyzer">Returns & correlation <span>↗</span></a><a href="#analyzer" data-view="analyzer">Thresholds & networks <span>↗</span></a><p>See how shared daily movement becomes a connection between two companies.</p></article>
+          <article class="idea-column"><span class="idea-index">02 / GRAPH THEORY</span><h3>Structure & paths</h3><a href="#analyzer" data-view="analyzer">Vertices, edges & degree <span>↗</span></a><a href="#analyzer" data-view="analyzer">Paths, cycles & Euler <span>↗</span></a><p>Move through components, traversals, matrices, and the shape of the network.</p></article>
+          <article class="idea-column"><span class="idea-index">03 / SEQUENCES</span><h3>Patterns over time</h3><a href="#analyzer" data-view="analyzer">Walk counts & generating functions <span>↗</span></a><a href="#analyzer" data-view="analyzer">Recurrence relations <span>↗</span></a><p>Use graph walks and sequences to explore patterns without making forecasts.</p></article>
+          <article class="idea-column"><span class="idea-index">04 / NUMBER THEORY</span><h3>Cycles & congruences</h3><a href="#analyzer" data-view="analyzer">Modular arithmetic <span>↗</span></a><a href="#analyzer" data-view="analyzer">Chinese remainder theorem <span>↗</span></a><p>Explore divisibility and align simulated cycles using modular arithmetic.</p></article>
+        </div>
+      </section>
+      <section class="cta-band"><div><div class="section-kicker">YOUR WORKSPACE</div><h2>Follow the connections.</h2><p>Build a market network from real historical data and explore the mathematics behind it.</p></div><button class="button button-primary" id="openAnalyzerBottom">Open the analyzer <span>→</span></button></section>
+    </main>
+    <footer class="footer"><a class="brand" href="#home"><span class="brand-mark">◌</span> MarketMesh</a><span>A classroom exploration of markets and discrete mathematics.</span><span>© MarketMesh 2026</span></footer>
+  </div>
+
+  <section class="auth-screen hidden" id="authScreen" aria-live="polite">
+    <div class="auth-left"><a class="brand" href="#home"><span class="brand-mark">◌</span> MarketMesh</a><button class="back-link" data-view="home">← Back to home</button><div class="auth-message"><div class="eyebrow">MARKETMESH · LEARN THROUGH CONNECTION</div><h1>Markets are made<br>of relationships.</h1><p>Explore patterns between companies with graph theory, historical data, and a little mathematical curiosity.</p><div class="hero-note">“A clear view of the connections changes the way you read the whole.”</div></div></div>
+    <div class="auth-right"><div class="auth-art" aria-hidden="true"></div><form class="auth-card" id="authForm"><div class="section-kicker" id="authKicker">YOUR WORKSPACE</div><h2 id="authTitle">Welcome back</h2><p id="authDescription">Pick up where your curiosity left off. Your market network is waiting.</p><div class="form-error hidden" id="authError"></div><label class="field hidden" id="nameField">Your name<input id="nameInput" autocomplete="name" maxlength="80" placeholder="Aaryan"></label><label class="field">Email address<input id="emailInput" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="field">Password<input id="passwordInput" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label><label class="field hidden" id="confirmField">Confirm password<input id="confirmInput" type="password" autocomplete="new-password" minlength="8" placeholder="Repeat your password"></label><button class="button button-primary auth-submit" id="authSubmit">Log in</button><div class="auth-switch" id="authSwitch">New to MarketMesh? <button type="button" data-view="signup">Create an account</button></div><div class="demo-tip"><span class="demo-spark">✳</span><span><strong>Just looking around?</strong><br>Try the demo workspace: <b>demo@marketmesh.local</b><br>Password: <b>MeshDemo2026!</b></span></div></form></div>
+  </section>
+
+  <section class="analyzer-screen hidden" id="analyzerScreen">
+    <header class="analyzer-top"><button class="brand brand-button" data-view="home"><span class="brand-mark">◌</span> MarketMesh</button><div class="analyzer-user"><span id="analyzerUserName"></span><button class="button button-quiet" id="analyzerLogout">Log out</button></div></header>
+    <div class="analyzer-layout">
+      <aside class="control-panel"><div class="section-kicker">NETWORK BUILDER</div><h2>Shape your view.</h2><p class="muted">Choose the market data and the rule used to connect companies.</p>
+        <label class="field">Historical data<select id="datasetSelect"><option value="extended">Extended · 2022–2026</option><option value="classroom">Classroom sample · 2024 Q1</option></select></label>
+        <label class="field">Companies <select id="stocksSelect" multiple size="8"></select><small>Use Ctrl / ⌘ to select multiple. Pick at least two.</small></label>
+        <div class="date-row"><label class="field">From<input id="startDate" type="date"></label><label class="field">To<input id="endDate" type="date"></label></div>
+        <label class="field threshold-field">Correlation threshold <span id="thresholdValue">0.50</span><input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+        <label class="check-row"><input id="negativeToggle" type="checkbox"> Include strong negative relationships</label>
+        <button class="button button-primary build-button" id="buildButton">Build network <span>→</span></button><div class="control-foot">A line means daily returns met your selected correlation threshold.</div>
+      </aside>
+      <main class="analyzer-main"><div class="analyzer-heading"><div><div class="section-kicker">MARKET NETWORK / <span id="currentDatasetLabel">EXTENDED HISTORY</span></div><h1>See the market as<br><em>a network.</em></h1></div><button class="button button-outline" data-view="home">← Landing page</button></div>
+        <nav class="workspace-tabs" id="workspaceTabs"><button class="active" data-tab="dashboard">Overview</button><button data-tab="structure">Graph structure</button><button data-tab="math">Math guide</button></nav>
+        <div class="loading-state" id="loadingState"><div class="loader"></div><span>Building your network from historical returns…</span></div>
+        <div class="error-banner hidden" id="analysisError"></div>
+        <div class="tab-content" id="dashboardTab"><div class="network-card"><div class="card-heading"><div><div class="section-kicker">RELATIONSHIP MAP</div><h2>Companies connected by movement.</h2></div><div class="network-legend"><span><i class="legend-node"></i> Company</span><span><i class="legend-edge"></i> Correlation</span></div></div><div class="network-stage" id="networkGraph"></div><div class="graph-caption" id="graphCaption"></div></div><div class="metric-grid" id="metricGrid"></div><div class="data-panel"><div><div class="section-kicker">THE NUMBERS BEHIND THE LINES</div><h2>Return correlation</h2></div><div class="table-scroll"><table id="correlationTable"></table></div></div></div>
+        <div class="tab-content hidden" id="structureTab"><div class="structure-grid"><section class="data-panel"><div class="section-kicker">VERTEX DEGREE</div><h2>Connections per company</h2><div id="degreeList"></div></section><section class="data-panel"><div class="section-kicker">CONNECTED COMPONENTS</div><h2>Groups in the network</h2><div id="componentList"></div></section><section class="data-panel wide"><div class="section-kicker">PATHS & CYCLES</div><h2>Ways through the graph</h2><div id="pathSummary"></div></section></div></div>
+        <div class="tab-content hidden" id="mathTab"><div class="guide-grid"><article><span>01</span><h3>Returns & correlation</h3><p>Prices are converted to percentage daily returns before comparison. Pearson correlation measures how two return series moved together during the selected period.</p></article><article><span>02</span><h3>Vertices, edges & degree</h3><p>Each selected company is a vertex. An edge joins two companies when their correlation meets your threshold. Degree is the number of edges touching a vertex.</p></article><article><span>03</span><h3>Paths, cycles & Euler</h3><p>A path connects vertices without repeating them. A cycle returns to its start. Euler properties ask whether a trail can use every edge exactly once.</p></article><article><span>04</span><h3>Walks & sequences</h3><p>Matrix powers of the binary adjacency matrix count walks of a given length. Those counts form a sequence and can be written as a finite generating polynomial.</p></article><article><span>05</span><h3>Recurrences & modular arithmetic</h3><p>Recurrence relations define sequences from earlier terms. Congruences describe remainders and the Chinese remainder theorem aligns compatible repeating constraints.</p></article><article class="guide-note"><span>READ WITH CARE</span><h3>Correlation is not causation.</h3><p>Historical relationships describe the selected sample. They do not show that one company caused another to move or predict future performance.</p></article></div></div>
+      </main>
+    </div>
+  </section>
+  <div class="toast hidden" id="toast"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

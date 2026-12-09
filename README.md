@@ -32,7 +32,8 @@ Demonstrate how discrete mathematics concepts can be applied to stock relationsh
 - `marketmesh/recurrence.py`: first- and second-order linear recurrence simulators.
 - `marketmesh/modular.py`: Euclid, extended Euclid, inverse, repeated-squaring modular power, primes, phi, Fermat, congruences, and CRT.
 - `marketmesh/stress_test.py`: vertex and edge removal comparisons.
-- `app.py`: Streamlit user interface and interactive graph visualization.
+- `server.py`: lightweight standard-library web server, JSON API, SQLite accounts, and market analysis endpoint.
+- `web/`: regular HTML, CSS, and JavaScript frontend; no Streamlit runtime or frontend build step.
 
 ## Setup
 
@@ -45,15 +46,22 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-## Run
+## Run the web app
 
 ```bash
-streamlit run app.py
+python app.py
 ```
 
-Choose a dataset, stocks, date range, and correlation threshold in the sidebar. **Use classroom demo** resets to all ten stocks and a 0.50 threshold for a more connected example. Pages cover the graph dashboard, graph algorithms and matrices, walk counts and generating functions, recurrence simulation, modular arithmetic and CRT, threshold comparison, rolling-window comparison, graph stress tests, and math explanations.
+Open `http://127.0.0.1:8767` in a browser. The app uses a small Python HTTP server and a local SQLite database (`marketmesh.sqlite3`) for working signup and login. Account passwords are stored as salted PBKDF2 hashes. New accounts persist across restarts on this computer.
 
-The app opens on a one-screen landing page with short explainer dialogs and an **Open the analyzer** button. The background artwork is stored in `assets/marketmesh-landing-bg.jpg`; the analyzer remains available from the landing page and has a return link in its sidebar.
+Demo profile:
+
+- Email: `demo@marketmesh.local`
+- Password: `MeshDemo2026!`
+
+The analyzer provides dataset and stock selection, a date range, correlation threshold controls, and a network view with relationship metrics, correlation values, components, degree, traversal, paths, cycles, and a compact mathematics guide. The underlying market-analysis modules remain reusable Python code.
+
+The app opens on a responsive landing page. The background artwork is served from `web/assets/marketmesh-landing-bg.jpg`; the analyzer has a return link to the landing page.
 
 ## Data format
 

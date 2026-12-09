@@ -3,3 +3,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .streamlit/secrets.toml
+marketmesh.sqlite3
+marketmesh.sqlite3-shm
+marketmesh.sqlite3-wal
+marketmesh-server*.log
