@@ -281,6 +281,39 @@ At n=250 and the same DGP, increasing the graph from 6 to 10 to 20 assets (15, 4
 
 To check baseline behavior beyond the n=250/12-asset grid, ran HAC/Bonferroni and iid Fisher-z/Bonferroni at n=100, 500, and 1,000 with 6 and 20 assets (15 and 190 pair intervals), under iid Gaussian, phi=0.60 Gaussian AR(1), and Student-t5 innovations. Each case used 1,000 outer windows, the same below/at/above signed pair truths, and the absolute edge rule. Full results and Monte Carlo intervals are in `research/benchmark_asymptotic_size_family.csv`.
 
+### Added short-sample comparison across all edge rules
+
+To cover the lower end of the declared sample-size grid and both AR persistence settings, ran the fixed circular bootstrap, HAC/Bonferroni, and Fisher-z/Bonferroni at (n=100), six assets (15 pair intervals), 1,000 outer windows, and 500 bootstrap draws for the bootstrap methods. The design included iid Gaussian, AR(1) at (phi=0.30) and (0.60), Student-t5, common-factor GARCH-like volatility, and a two-regime covariance shift. Positive-only, negative-only, and absolute edge rules were each evaluated; the all-pair coverage value is identical across edge rules because it is a property of the same interval family, while graph-recovery metrics are rule-specific. Full 54 method/rule rows and MC intervals are in `research/benchmark_n100_assets6.csv`.
+
+| DGP | Method | Simultaneous coverage (95% MC interval) | Marginal coverage | Mean interval width |
+|---|---|---:|---:|---:|
+| iid Gaussian | Fixed circular | 0.821 [0.797, 0.845] | 0.986 | 0.530 |
+|  | HAC/Bonferroni | 0.808 [0.784, 0.832] | 0.985 | 0.528 |
+|  | Fisher-z/Bonferroni | 0.950 [0.936, 0.964] | 0.997 | 0.547 |
+| AR(1), (phi=0.30) | Fixed circular | 0.784 [0.758, 0.810] | 0.984 | 0.561 |
+|  | HAC/Bonferroni | 0.764 [0.738, 0.790] | 0.982 | 0.559 |
+|  | Fisher-z/Bonferroni | 0.905 [0.887, 0.923] | 0.993 | 0.546 |
+| AR(1), (phi=0.60) | Fixed circular | 0.653 [0.623, 0.683] | 0.970 | 0.666 |
+|  | HAC/Bonferroni | 0.630 [0.600, 0.660] | 0.967 | 0.666 |
+|  | Fisher-z/Bonferroni | 0.564 [0.533, 0.595] | 0.958 | 0.542 |
+| Student-t5 | Fixed circular | 0.733 [0.706, 0.760] | 0.979 | 0.671 |
+|  | HAC/Bonferroni | 0.702 [0.674, 0.730] | 0.976 | 0.672 |
+|  | Fisher-z/Bonferroni | 0.611 [0.581, 0.641] | 0.956 | 0.542 |
+| GARCH-like | Fixed circular | 0.833 [0.810, 0.856] | 0.988 | 0.531 |
+|  | HAC/Bonferroni | 0.817 [0.793, 0.841] | 0.986 | 0.528 |
+|  | Fisher-z/Bonferroni | 0.945 [0.931, 0.959] | 0.996 | 0.547 |
+| Regime shift | Fixed circular | 0.832 [0.809, 0.855] | 0.987 | 0.538 |
+|  | HAC/Bonferroni | 0.821 [0.797, 0.845] | 0.987 | 0.538 |
+|  | Fisher-z/Bonferroni | 0.944 [0.930, 0.958] | 0.996 | 0.547 |
+
+For the production bootstrap and HAC method, every 95% MC interval lies below nominal 0.95 in these six-asset cells. Fisher-z behaves as expected for iid Gaussian pairs, but its MC intervals exclude 0.95 under both AR settings and Student-t5. Its near-nominal results under this particular GARCH and regime design do not establish general validity; the n=250/12-asset and n=100/20-asset comparisons also show family-size and process sensitivity. Marginal coverage remains much higher than simultaneous coverage, again demonstrating that per-pair performance is not a substitute for familywise validation. This is a short-sample size extension, not a full factorial completion or an independent implementation review.
+
+Reproduce with:
+
+```powershell
+.venv\Scripts\python.exe research\benchmark_suite.py --dgps iid_gaussian ar1 student5 garch regime --observations 100 --assets 6 --phis 0.3 0.6 --rules positive negative absolute --methods circular_fixed hac fisher --outer 1000 --inner 500 --fixed-block 5 --output research\benchmark_n100_assets6.csv
+```
+
 
 ## Novelty and AADM fit follow-up (14 December 2026)
 
