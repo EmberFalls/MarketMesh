@@ -1,0 +1,8 @@
+series,dgp,n,assets,pair_intervals,block_length,outer_windows,inner_resamples,simultaneous_coverage,coverage_mcse,coverage_mc95_low,coverage_mc95_high,supported_edge_recall,false_supported_edges_per_window,true_non_edges
+sample_size,AR1_phi_0.60,100,6,15,5,1000,500,0.671,0.0149,0.642,0.700,0.068,0.014,12
+sample_size,AR1_phi_0.60,250,6,15,5,1000,500,0.777,0.0132,0.751,0.803,0.078,0.005,12
+sample_size,AR1_phi_0.60,500,6,15,5,1000,500,0.829,0.0119,0.806,0.852,0.102,0.005,12
+sample_size,AR1_phi_0.60,1000,6,15,5,1000,500,0.861,0.0110,0.840,0.882,0.171,0.000,12
+pair_family,AR1_phi_0.60,250,6,15,5,1000,500,0.777,0.0132,0.751,0.803,0.068,0.014,12
+pair_family,AR1_phi_0.60,250,10,45,5,1000,500,0.721,0.0142,0.693,0.749,0.047,0.014,35
+pair_family,AR1_phi_0.60,250,20,190,5,1000,500,0.562,0.0157,0.531,0.593,0.026,0.026,145

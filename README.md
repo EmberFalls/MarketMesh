@@ -67,11 +67,11 @@ Each CSV requires a date and close-price column; common NSE headings such as `Da
 - The cycle analyzer models simulated periodic constraints; it does not identify or forecast market cycles.
 - The extended Yahoo Finance dataset uses the provider's daily `Close` field and may differ from the NSE archive sample's unadjusted `Close Price` values.
 - Threshold and rolling-window comparisons describe sensitivity in historical samples; they are not future relationship estimates.
-- The Edge Uncertainty page uses joint circular moving-block bootstrap intervals for pairwise return correlations. The simultaneous max-t intervals are exploratory; calibration depends on the return process, block length, sample size, and threshold. This implementation is not a claim of a novel method or guaranteed statistical coverage.
+- The Edge Uncertainty page is an exploratory resampling diagnostic based on joint circular moving-block bootstrap bands for pairwise return correlations. Its labels describe how the estimated bands relate to the selected threshold; they are not calibrated statistical evidence. Synthetic stress runs found substantial undercoverage, so the bands must not be presented as validated confidence intervals or used for research conclusions.
 
 ## Edge uncertainty diagnostic
 
-Open **Edge Uncertainty**, choose a confidence level, bootstrap count, block length, and threshold, then submit the form. Whole date rows are resampled in circular blocks so same-day cross-stock observations remain together. The page labels an edge `supported` when its full interval passes the selected threshold, `uncertain` when its interval overlaps the threshold, and `below threshold` when it does not reach it. Constant series are labeled `undefined`; isolated stocks remain as vertices. At most 100 assets and at least 20 complete return observations are accepted.
+Open **Edge Uncertainty**, choose an exploratory band level, bootstrap count, block length, and threshold, then submit the form. Whole date rows are resampled in circular blocks so same-day cross-stock observations remain together. The page describes each pair's band as above, overlapping, or below the selected threshold. These labels are descriptive outputs of an unvalidated procedure, not proof that a relationship is statistically supported. Constant series are labeled `undefined`; isolated stocks remain as vertices. At most 100 assets and at least 20 complete return observations are accepted.
 
 Run the included synthetic diagnostic from the repository root:
 
@@ -79,7 +79,21 @@ Run the included synthetic diagnostic from the repository root:
 python scripts/benchmark_uncertainty.py
 ```
 
-The script reports simultaneous interval coverage and edge recovery for a six-asset Gaussian AR(1) simulation with known correlations. In the default deterministic run, nominal 95% simultaneous coverage was 89% (100 simulations), below target. This diagnostic shows the current prototype is not calibrated well enough for research conclusions; its method needs correction and independent validation. Results are specific to the chosen simulation settings and do not validate inference for every financial dataset.
+To reproduce the 500-window GARCH stress setting at a 20-day block length, run:
+
+```bash
+python scripts/benchmark_uncertainty.py --replicates 500 --bootstrap-replicates 500 --observations 250 --block-length 20 --phi 0 --threshold 0.5 --group-correlations 0.55 0.45 --volatility garch
+```
+
+To reproduce the 20-asset persistent AR(1) stress setting, run:
+
+```bash
+python scripts/benchmark_uncertainty.py --replicates 500 --bootstrap-replicates 500 --observations 250 --block-length 20 --phi 0.6 --threshold 0.5 --group-correlations 0.55 0.45 --assets 20
+```
+
+Change `--assets` to 10 or 6 for the matched smaller cases.
+
+The script reports simultaneous interval coverage and edge recovery for simulations with known correlations, split into two equicorrelated asset groups. It supports Gaussian or standardized Student-t5 innovations, AR(1) dependence or a common GARCH(1,1) volatility process, and even asset counts from 4 through 100. In a 500-window volatility-clustering stress test, nominal 95% all-pair coverage was 66%, 81%, and 89% for block lengths 40, 20, and 5, respectively. In a matched persistent AR(1) design, coverage was 74%, 67%, and 44% for 6, 10, and 20 assets (15, 45, and 190 pairs). Other heavy-tailed settings also under-covered. These diagnostics show the prototype is not calibrated well enough for research conclusions; results are specific to the tested simulation settings, and the method needs correction and independent validation.
 
 ## Tests
 

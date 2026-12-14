@@ -452,8 +452,8 @@ elif page == "Rolling Windows":
             st.info("There are not enough observations to build a rolling comparison.")
 
 elif page == "Edge Uncertainty":
-    st.subheader("How certain are the observed relationships?")
-    st.write("Joint moving-block resampling estimates uncertainty in each return correlation. The intervals are exploratory and depend on the selected window, block length, and confidence level.")
+    st.subheader("Exploratory edge stability")
+    st.write("Joint moving-block resampling shows how pairwise correlations vary under resampled trading-day blocks. These bands are exploratory diagnostics; their nominal coverage is not calibrated for general financial-return data.")
     if len(returns) < BlockBootstrapCorrelation.MIN_OBSERVATIONS:
         st.warning(f"Select a date range with at least {BlockBootstrapCorrelation.MIN_OBSERVATIONS} aligned return observations.")
     elif len(selected) > BlockBootstrapCorrelation.MAX_ASSETS:
@@ -465,13 +465,13 @@ elif page == "Edge Uncertainty":
         with st.form("edge_uncertainty_controls"):
             control_cols = st.columns(3)
             uncertainty_threshold = control_cols[0].slider("Edge threshold", 0.0, 1.0, float(threshold), 0.01, key="uncertainty_threshold")
-            confidence_level = control_cols[1].slider("Confidence level", 0.80, 0.99, 0.95, 0.01, key="uncertainty_confidence")
+            confidence_level = control_cols[1].slider("Exploratory band level", 0.80, 0.99, 0.95, 0.01, key="uncertainty_confidence", help="This controls the bootstrap max-statistic quantile. It is not a validated confidence level.")
             replicates = control_cols[2].select_slider("Bootstrap replicates", options=[100, 200, 300, 500, 750, 1000], value=300, key="uncertainty_replicates")
             max_block_length = max(1, min(60, len(returns) - 1))
             default_block_length = min(5, max_block_length)
             block_length = st.slider("Circular block length (trading days)", 1, max_block_length, default_block_length, key="uncertainty_block_length")
             uncertainty_negative = st.checkbox("Include strong negative correlations", value=include_negative, key="uncertainty_include_negative")
-            submitted = st.form_submit_button("Estimate edge uncertainty", type="primary")
+            submitted = st.form_submit_button("Explore resampling stability", type="primary")
 
         if submitted:
             with st.spinner(f"Resampling {len(returns)} observations across {len(selected)} stocks…"):
@@ -503,23 +503,28 @@ elif page == "Edge Uncertainty":
         )
         result = st.session_state.get("edge_uncertainty_result")
         if result is None:
-            st.info("Choose the inference settings and run the estimator to see the supported and uncertain edges.")
+            st.info("Choose the resampling settings to inspect which edges remain above, overlap, or remain below the selected threshold under this exploratory procedure.")
         elif st.session_state.get("edge_uncertainty_signature") != active_signature:
             st.info("The settings have changed. Run the estimator again to update the results.")
         else:
             certain_graph, possible_graph = result.graphs()
             metric_cols = st.columns(4)
             metric_cols[0].metric("Return observations", result.observations)
-            metric_cols[1].metric("Supported edges", certain_graph.number_of_edges())
-            metric_cols[2].metric("Uncertain edges", possible_graph.number_of_edges() - certain_graph.number_of_edges())
-            metric_cols[3].metric("Simultaneous critical value", f"{result.simultaneous_critical_value:.2f}")
-            st.caption(f"Nominal {result.confidence_level:.0%} simultaneous bootstrap band over unordered stock pairs. Block length: {result.block_length} trading days · replicates: {result.bootstrap_replicates} · threshold: {active_signature[5]:.2f}.")
+            metric_cols[1].metric("Bands above threshold", certain_graph.number_of_edges())
+            metric_cols[2].metric("Bands overlapping threshold", possible_graph.number_of_edges() - certain_graph.number_of_edges())
+            metric_cols[3].metric("Max-statistic quantile", f"{result.simultaneous_critical_value:.2f}")
+            st.caption(f"Exploratory {result.confidence_level:.0%} max-statistic resampling band across unordered stock pairs; calibration is not established. Block length: {result.block_length} trading days · replicates: {result.bootstrap_replicates} · threshold: {active_signature[5]:.2f}.")
             st.plotly_chart(graph_figure(certain_graph), width="stretch", key="edge_uncertainty_graph")
-            st.markdown("**Pair estimates** · Supported means the whole interval passes the threshold; uncertain means the interval overlaps it; below threshold means it does not pass.")
+            st.markdown("**Pair estimates** · ‘Band above threshold’ means the full exploratory band clears the edge rule; ‘overlaps threshold’ means it crosses the rule; ‘below threshold’ means it stays below. These are descriptive labels, not calibrated statistical evidence.")
             edge_table = result.edge_table()
             if not edge_table.empty:
+                edge_table["Status"] = edge_table["Status"].replace({
+                    "supported": "Band above threshold",
+                    "uncertain": "Overlaps threshold",
+                    "below threshold": "Band below threshold",
+                })
                 st.dataframe(edge_table.style.format({"Correlation": "{:.3f}", "Lower bound": "{:.3f}", "Upper bound": "{:.3f}"}), hide_index=True, width="stretch")
-            st.warning("Calibration has not been established. In the bundled AR(1) diagnostic (100 simulations, 250 observations, block length 5), nominal 95% simultaneous coverage was 89%, below target. Treat these bands as exploratory; do not use them for research conclusions until the method is corrected and independently validated. Correlation describes co-movement, not causation or predictability.")
+            st.warning("These are not validated confidence intervals. In bundled synthetic stress runs, the current procedure's nominal 95% all-pair coverage ranged from 44% to 89% across the tested serial-dependence, heavy-tail, volatility-clustering, pair-family-size, and block-length settings. Do not use these bands or labels as research evidence. Correlation describes co-movement, not causation or predictability.")
 
 elif page == "Stress Test":
     st.subheader("Graph Stress Test")
