@@ -16,7 +16,7 @@ For three unit vectors with correlations \(a=\rho_{uv}\) and \(b=\rho_{vw}\), th
 ab-\sqrt{(1-a^2)(1-b^2)}\leq \rho_{uw}\leq ab+\sqrt{(1-a^2)(1-b^2)}.
 \]
 
-If \(a,b\geq\tau\geq0\), then \(\rho_{uw}\geq2\tau^2-1\). Therefore, when \(\tau\geq1/\sqrt2\), the neighbors of any vertex in the positive threshold graph \(G_\tau\) form a clique in \(G_{2\tau^2-1}\). The article gives a geometric proof, an explicit sharpness example, and a graph interpretation. The inequality and three-correlation admissibility result are established in prior literature; the manuscript presents their teaching connection, not a new result.
+If \(a,b\geq\tau\geq0\), then \(\rho_{uw}\geq2\tau^2-1\). Therefore, when \(\tau\geq1/\sqrt2\), the neighbors of any vertex in the positive threshold graph \(G_\tau\) form a clique in \(G_{2\tau^2-1}\). The article gives a geometric proof, an explicit sharpness example, and a graph interpretation. The three-correlation admissibility interval is established in Canal and Micciolo (2007), and the positive-correlation transitivity bound was previously studied by Langford, Schwertman, and Owens (2001); the manuscript presents their teaching connection, not a new result.
 
 ## Worked example and reproducibility
 
@@ -26,7 +26,7 @@ The sample is deliberately limited and is not used for market-wide conclusions: 
 
 ## Relationship to prior work and boundary of claims
 
-Prior work already includes correlation-based financial market graphs and their graph analyses, the admissibility interval for three correlations, bootstrap reliability of correlation-network links, and broad reviews of correlation-network construction and thresholding. The manuscript cites these sources and does not present thresholded stock graphs, the inequality, or resampling links as novel. Its proposed value is a coherent proof-to-graph-to-data teaching sequence, accompanied by reproducible calculations and exercises. Whether that is sufficient for AADM, and under which article type, is the specific question for the editor.
+Prior work already includes correlation-based financial market graphs and their graph analyses, the admissibility interval for three correlations, the positive-correlation transitivity bound, bootstrap reliability of correlation-network links, and broad reviews of correlation-network construction and thresholding. The manuscript cites these sources and does not present thresholded stock graphs, the inequality, or resampling links as novel. Its proposed value is a coherent proof-to-graph-to-data teaching sequence, accompanied by reproducible calculations and exercises. Whether that is sufficient for AADM, and under which article type, is the specific question for the editor.
 
 ## Proposed article structure
 

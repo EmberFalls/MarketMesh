@@ -394,3 +394,8 @@ The benchmark is **not a complete factorial execution** of its declared design. 
 - Kang and Müller, “Sphere and Dot Product Representations of Graphs,” *Discrete & Computational Geometry* 47 (2012), 548–568, [publisher page](https://link.springer.com/article/10.1007/s00454-012-9394-8). They define k-dot-product graph recognition and establish NP-hardness/representation-complexity results.
 - Hausawi et al., “Algorithm for Finding Connected Resolving Number of a Graph,” *Advances and Applications in Discrete Mathematics* 42(1) (2025), 69–77, [article](https://pphmjopenaccess.com/aadm/article/download/2438/1400/3430). A recent AADM algorithmic graph-theory example.
 - Lekha, “A Comprehensive Review of Disjunctive Domination in Graphs,” *Universal Journal of Mathematics and Mathematical Sciences* 20(2) (2024), 163–172, [article](https://pphmjopenaccess.com/index.php/ujmms/article/download/2431/1396/3419). A PPH review in a sibling journal, not evidence of AADM acceptance.
+
+
+### Primary attribution check (14 December 2026)
+
+Added the primary correlation-transitivity source to the working exposition: Langford, Schwertman, and Owens (2001), “Is the Property of Being Positively Correlated Transitive?”, *The American Statistician* 55(4), 322–325, DOI 10.1198/000313001753272286. Its abstract says the authors prove a general inequality relating the three correlations, directly establishing that the manuscript’s central inequality is prior work. Canal and Micciolo (2007) remain the source for admissibility intervals. The manuscript now names these results as established and labels the two-threshold graph statement as an application, with no novelty claim. Bibliographic details were cross-checked against JSTOR and PubMed Central metadata.
