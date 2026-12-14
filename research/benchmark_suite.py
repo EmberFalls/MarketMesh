@@ -79,6 +79,38 @@ def truth_matrix(assets: int, rho_levels: tuple[float, ...]) -> np.ndarray:
     return cov
 
 
+def rule_specific_levels(
+    rule: str, assets: int, threshold: float, rho_levels: tuple[float, ...]
+) -> tuple[float, ...]:
+    """Ensure small families contain true edges of the rule being evaluated.
+
+    With fewer than six pair-blocks, cycling through the default six levels
+    previously selected only positive values for six assets. That left the
+    negative-rule edge-recovery metrics with no true negative edges. Larger
+    designs keep the full configured grid; smaller designs reorder/select
+    levels so each rule gets below/at/above-threshold cases when available.
+    """
+    if assets >= 12 or len(rho_levels) < 6:
+        return rho_levels
+    pair_blocks = assets // 2
+    positives = sorted((r for r in rho_levels if r >= 0), key=abs)
+    negatives = sorted((r for r in rho_levels if r < 0), key=abs)
+    if rule == "positive":
+        ordered = positives + negatives
+    elif rule == "negative":
+        ordered = negatives + positives
+    else:
+        def pick(values: list[float], predicate) -> float | None:
+            return next((value for value in values if predicate(value)), None)
+
+        below_pos = pick(positives, lambda r: abs(r) < threshold)
+        at_neg = pick(negatives, lambda r: np.isclose(abs(r), threshold))
+        above_pos = pick(positives, lambda r: abs(r) > threshold)
+        preferred = [r for r in (below_pos, at_neg, above_pos) if r is not None]
+        ordered = preferred + [r for r in (*positives, *negatives) if r not in preferred]
+    return tuple(ordered[:pair_blocks])
+
+
 def _covariance_for_regime(assets: int, rho_levels: tuple[float, ...], shift: float, regime: int) -> np.ndarray:
     cov = np.eye(assets)
     direction = 1.0 if regime == 0 else -1.0
@@ -443,7 +475,9 @@ def run_case(case: Case, methods: tuple[str, ...], outer: int, inner: int, fixed
         values["hac_bandwidth_mean"] = float(np.mean(selected_lengths)) if method in {"hac", "dwb_max"} else float("nan")
         rows.append({
             "dgp": case.dgp, "n": case.n, "assets": case.assets, "pairs": case.assets * (case.assets - 1) // 2,
-            "phi": case.phi, "rule": case.rule, "threshold": case.threshold, "method": method,
+            "phi": case.phi, "rule": case.rule, "threshold": case.threshold,
+            "rho_levels": ";".join(f"{value:.6g}" for value in case.rho_levels),
+            "regime_shift": case.regime_shift, "base_seed": case.seed, "method": method,
             "outer": outer, "inner": inner, **values,
         })
     return rows
@@ -494,7 +528,8 @@ def main() -> None:
             for assets in args.assets:
                 for phi in (args.phis if dgp == "ar1" else [0.0]):
                     for rule in args.rules:
-                        case = Case(n, assets, dgp, phi, rule, args.threshold, tuple(args.rho_levels), args.regime_shift, args.seed)
+                        levels = rule_specific_levels(rule, assets, args.threshold, tuple(args.rho_levels))
+                        case = Case(n, assets, dgp, phi, rule, args.threshold, levels, args.regime_shift, args.seed)
                         block = min(args.fixed_block, n - 1)
                         print(f"Running dgp={dgp} n={n} assets={assets} pairs={assets*(assets-1)//2} phi={phi} rule={rule}", flush=True)
                         all_rows.extend(run_case(case, tuple(args.methods), args.outer, args.inner, block, args.alpha))
