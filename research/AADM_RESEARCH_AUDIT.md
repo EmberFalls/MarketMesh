@@ -342,6 +342,31 @@ To see whether the short-sample undercoverage resolves with more observations, r
 At n=500, selected-block methods still do not restore nominal familywise coverage in the two AR settings or Student-t5; all corresponding Monte Carlo intervals exclude 0.95. The fixed circular method likewise undercovers in those cases. Results are near nominal in iid Gaussian, GARCH-like, and this regime-shift design, so performance is process-dependent rather than robust. Marginal coverage stays around 0.988–0.996 despite familywise shortfall. Selected-block methods used longer blocks under stronger persistence and took about 0.051–0.062 seconds per window versus 0.035–0.039 seconds for the fixed method in this run, without resolving the principal coverage failures. These findings strengthen the case to present current edge and stability outputs as exploratory/descriptive, not calibrated simultaneous inference. They do not establish that every alternative method fails, and this benchmark remains a single implementation without independent statistical code review.
 
 
+### Dependent wild multiplier max-T diagnostic
+
+Added `dwb_max` to the research harness as another established-method comparator. It applies the first-order influence series for Pearson correlation, estimates pointwise standard errors with a Bartlett long-run variance, and calibrates the maximum absolute studentized error using Gaussian dependent multipliers with Bartlett autocorrelation. The multiplier bandwidth is `round(n^(1/3))`. This is a direct benchmark adaptation of dependent-wild / high-dimensional Gaussian-multiplier ideas; it has no project-specific theorem or validity guarantee, and is not a production method. Shao's dependent wild bootstrap treats smooth-function statistics under stationarity; Zhang and Wu develop Gaussian approximation and multiplier inference for means of weakly dependent high-dimensional series. Applying an influence expansion to all pairwise Pearson correlations and these DGPs still requires its own assumptions and calibration assessment.
+
+The corrected run used 1,000 outer windows, 500 multiplier draws, six assets (15 pair intervals), the absolute 0.50 edge rule, and n=100/500. DGPs were iid Gaussian, AR(1) phi=0.30/0.60, Student-t5, common-factor GARCH-like volatility, and two-regime covariance shift. The raw rows for DWB max-T and matched current/HAC baselines are in `research/benchmark_n100_n500_dwb.csv`.
+
+| DGP | n | DWB max-T coverage (95% MC interval) | Fixed circular | HAC/Bonferroni |
+|---|---:|---:|---:|---:|
+| iid Gaussian | 100 | 0.807 [0.783, 0.831] | 0.821 | 0.808 |
+| AR(1), phi=0.30 | 100 | 0.761 [0.735, 0.787] | 0.784 | 0.764 |
+| AR(1), phi=0.60 | 100 | 0.616 [0.586, 0.646] | 0.653 | 0.630 |
+| Student-t5 | 100 | 0.694 [0.665, 0.723] | 0.733 | 0.702 |
+| GARCH-like | 100 | 0.817 [0.793, 0.841] | 0.833 | 0.817 |
+| Regime shift | 100 | 0.826 [0.803, 0.849] | 0.832 | 0.821 |
+| iid Gaussian | 500 | 0.930 [0.914, 0.946] | 0.933 | 0.928 |
+| AR(1), phi=0.30 | 500 | 0.913 [0.896, 0.930] | 0.910 | 0.914 |
+| AR(1), phi=0.60 | 500 | 0.862 [0.841, 0.883] | 0.840 | 0.873 |
+| Student-t5 | 500 | 0.893 [0.874, 0.912] | 0.888 | 0.902 |
+| GARCH-like | 500 | 0.928 [0.912, 0.944] | 0.936 | 0.934 |
+| Regime shift | 500 | 0.943 [0.929, 0.957] | 0.936 | 0.943 |
+
+The DWB procedure does not attain nominal familywise coverage at n=100 in any tested case. At n=500, its Monte Carlo intervals remain below 0.95 for iid Gaussian, both AR settings, Student-t5, and this GARCH-like design; the interval includes 0.95 only for the regime-shift case. Relative to the existing methods, it produces no consistent coverage improvement: it is slightly higher at AR(1) phi=0.60 and n=500 but still substantially undercovers. Runtime was about 0.001 seconds per n=100 window and 0.005–0.007 seconds per n=500 window, but speed does not remedy calibration. This rules out presenting this unreviewed implementation as a fix. It does provide an additional reproducible baseline for an eventual comparative educational paper.
+
+References: Shao (2010), “The Dependent Wild Bootstrap,” *Journal of the American Statistical Association*, 105(489), 218–235, https://doi.org/10.1198/jasa.2009.tm08744; Zhang & Wu (2017), “Gaussian Approximation for High Dimensional Time Series,” *The Annals of Statistics*, 45(5), 1895–1919, https://doi.org/10.1214/16-AOS1512.
+
 ## Novelty and AADM fit follow-up (14 December 2026)
 
 The targeted literature check did not identify a new theorem or statistical method in the present project. The correlation-transitivity inequality used in the exposition is already discussed as an established property of correlation networks in Masuda et al.'s 2025 review. The angular proof and translation into a threshold-graph statement are useful teaching steps, but should not be presented as a new theorem. More broadly, representing graphs by vectors with thresholded dot products is established graph theory: Kang and Müller (2012) study recognition and representation complexity for k-dot-product graphs and k-sphere graphs. A standalone “correlation graphs are geometric graphs” claim is unlikely to be novel without a precise, literature-backed distinction.

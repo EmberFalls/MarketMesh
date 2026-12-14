@@ -4,6 +4,7 @@ This is an audit harness, not production inference. It compares:
 * MarketMesh's circular moving-block max-t intervals (fixed block length),
 * circular and stationary max-t intervals with Politis-White selected lengths,
 * Newey-West/Bartlett HAC influence-function Bonferroni intervals,
+* dependent-wild-multiplier max-T intervals for the correlation influence series,
 * iid Fisher-z Bonferroni intervals, and
 * the exploratory xDF translation already documented in xdf_diagnostic.py.
 
@@ -46,7 +47,7 @@ from marketmesh.uncertainty import BlockBootstrapCorrelation
 
 
 DGP_NAMES = ("iid_gaussian", "ar1", "student5", "garch", "regime")
-METHOD_NAMES = ("circular_fixed", "circular_pw", "stationary_pw", "hac", "fisher", "xdf")
+METHOD_NAMES = ("circular_fixed", "circular_pw", "stationary_pw", "hac", "dwb_max", "fisher", "xdf")
 
 
 @dataclass(frozen=True)
@@ -258,6 +259,55 @@ def hac_bands(x: np.ndarray, alpha: float, bandwidth: int) -> tuple[np.ndarray, 
     return np.clip(rho - critical * se, -1.0, 1.0), np.clip(rho + critical * se, -1.0, 1.0)
 
 
+def dependent_wild_max_bands(
+    x: np.ndarray, alpha: float, reps: int, bandwidth: int, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Influence-function max-T bands using Bartlett dependent multipliers.
+
+    The multiplier sequence is a moving average of iid standard normal draws,
+    giving Bartlett autocorrelation through ``bandwidth - 1``.
+    This is a research comparator based on the dependent wild bootstrap, not a
+    validated production interval method.
+    """
+    i, j, rho = pair_correlations(x)
+    psi = _influence_series(x, i, j, rho)
+    psi -= psi.mean(axis=0, keepdims=True)
+    n, m = psi.shape
+    bandwidth = max(1, min(int(bandwidth), n))
+
+    # Bartlett HAC estimate of the long-run covariance. Its diagonal supplies
+    # the pointwise standard errors; max-T calibration uses dependent weights.
+    omega = psi.T @ psi / n
+    for lag in range(1, bandwidth):
+        weight = 1.0 - lag / bandwidth
+        gamma = psi[lag:].T @ psi[:-lag] / n
+        omega += weight * (gamma + gamma.T)
+    asymptotic_sd = np.sqrt(np.maximum(np.diag(omega), 0.0))
+    se = asymptotic_sd / sqrt(n)
+    valid = np.isfinite(se) & (se > np.finfo(float).eps)
+    if not valid.any():
+        return np.full_like(rho, np.nan), np.full_like(rho, np.nan)
+
+    rng = np.random.default_rng(seed)
+    batch_size = max(1, min(256, 1_000_000 // n, reps))
+    maxima = np.empty(reps, dtype=float)
+    for start in range(0, reps, batch_size):
+        size = min(batch_size, reps - start)
+        white = rng.standard_normal((size, n + bandwidth - 1))
+        cumulative = np.concatenate((np.zeros((size, 1)), np.cumsum(white, axis=1)), axis=1)
+        multipliers = (
+            cumulative[:, bandwidth:] - cumulative[:, :-bandwidth]
+        ) / sqrt(bandwidth)
+        # This sum estimates sqrt(n) times the correlation error. Standardize
+        # by the long-run SD (without another 1/sqrt(n) factor); the final
+        # confidence-band width uses the usual raw-scale SE above.
+        errors = multipliers @ psi / sqrt(n)
+        standardized = np.abs(errors[:, valid] / asymptotic_sd[valid])
+        maxima[start:start + size] = np.max(standardized, axis=1)
+    critical = float(np.quantile(maxima, 1.0 - alpha, method="higher"))
+    return np.clip(rho - critical * se, -1.0, 1.0), np.clip(rho + critical * se, -1.0, 1.0)
+
+
 def fisher_bands(x: np.ndarray, alpha: float) -> tuple[np.ndarray, np.ndarray]:
     """Classical iid bivariate-normal Fisher-z with Bonferroni family control."""
     i, j, rho = pair_correlations(x)
@@ -344,6 +394,10 @@ def _method_bands(method: str, x: np.ndarray, case: Case, outer_seed: int, inner
         bandwidth = max(1, int(round(x.shape[0] ** (1.0 / 3.0))))
         lo, hi = hac_bands(x, alpha, bandwidth)
         return lo, hi, bandwidth
+    if method == "dwb_max":
+        bandwidth = max(1, int(round(x.shape[0] ** (1.0 / 3.0))))
+        lo, hi = dependent_wild_max_bands(x, alpha, inner, bandwidth, outer_seed + 1)
+        return lo, hi, bandwidth
     if method == "fisher":
         lo, hi = fisher_bands(x, alpha)
         return lo, hi, 0
@@ -386,7 +440,7 @@ def run_case(case: Case, methods: tuple[str, ...], outer: int, inner: int, fixed
         values["marginal_coverage_mc95_high"] = min(1.0, marginal + 1.96 * values["marginal_coverage_mcse"])
         values["runtime_seconds_per_window"] = float(np.mean(durations))
         values["selected_block_length_mean"] = float(np.mean(selected_lengths)) if method in {"circular_fixed", "circular_pw", "stationary_pw"} else float("nan")
-        values["hac_bandwidth_mean"] = float(np.mean(selected_lengths)) if method == "hac" else float("nan")
+        values["hac_bandwidth_mean"] = float(np.mean(selected_lengths)) if method in {"hac", "dwb_max"} else float("nan")
         rows.append({
             "dgp": case.dgp, "n": case.n, "assets": case.assets, "pairs": case.assets * (case.assets - 1) // 2,
             "phi": case.phi, "rule": case.rule, "threshold": case.threshold, "method": method,
@@ -417,7 +471,7 @@ def main() -> None:
     if args.smoke:
         args.observations, args.assets, args.phis = [100], [6], [0.3]
         args.dgps = ["iid_gaussian", "ar1", "student5", "garch", "regime"]
-        args.methods = ["circular_fixed", "circular_pw", "stationary_pw", "hac", "fisher"]
+        args.methods = ["circular_fixed", "circular_pw", "stationary_pw", "hac", "dwb_max", "fisher"]
         args.rules, args.outer, args.inner = ["positive", "negative", "absolute"], 30, 100
     if any(n < 100 or n % 2 for n in args.observations):
         parser.error("observations must be even integers >= 100 (regime DGP uses two equal halves)")
