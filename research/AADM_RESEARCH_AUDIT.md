@@ -314,6 +314,33 @@ Reproduce with:
 .venv\Scripts\python.exe research\benchmark_suite.py --dgps iid_gaussian ar1 student5 garch regime --observations 100 --assets 6 --phis 0.3 0.6 --rules positive negative absolute --methods circular_fixed hac fisher --outer 1000 --inner 500 --fixed-block 5 --output research\benchmark_n100_assets6.csv
 ```
 
+### n=500 persistence and selected-block follow-up
+
+To see whether the short-sample undercoverage resolves with more observations, reran the production fixed circular max-t bootstrap at n=500 for six assets (15 pairs), with 1,000 outer windows and 500 inner draws. The same grid covered iid Gaussian, AR(1) at phi=0.30 and 0.60, Student-t5, common-factor GARCH-like volatility, and a two-regime covariance shift. A separate run compared Politis–White selected circular and stationary block lengths on the same cases. Full rows, including marginal coverage, edge-recovery measures, interval widths, selected lengths, runtimes, and Monte Carlo uncertainty, are in `research/benchmark_n500_assets6_current.csv` and `research/benchmark_n500_assets6_selected.csv`.
+
+| DGP | Method | Simultaneous coverage (95% MC interval) | Marginal coverage |
+|---|---|---:|---:|
+| iid Gaussian | Fixed circular | 0.933 [0.918, 0.948] | 0.995 |
+|  | Selected circular | 0.944 [0.930, 0.958] | 0.996 |
+|  | Selected stationary | 0.932 [0.916, 0.948] | 0.995 |
+| AR(1), phi=0.30 | Fixed circular | 0.910 [0.892, 0.928] | 0.993 |
+|  | Selected circular | 0.917 [0.900, 0.934] | 0.994 |
+|  | Selected stationary | 0.903 [0.885, 0.921] | 0.993 |
+| AR(1), phi=0.60 | Fixed circular | 0.840 [0.817, 0.863] | 0.988 |
+|  | Selected circular | 0.865 [0.844, 0.886] | 0.990 |
+|  | Selected stationary | 0.847 [0.825, 0.869] | 0.988 |
+| Student-t5 | Fixed circular | 0.888 [0.868, 0.908] | 0.992 |
+|  | Selected circular | 0.882 [0.862, 0.902] | 0.991 |
+|  | Selected stationary | 0.885 [0.865, 0.905] | 0.991 |
+| GARCH-like | Fixed circular | 0.936 [0.921, 0.951] | 0.996 |
+|  | Selected circular | 0.937 [0.922, 0.952] | 0.996 |
+|  | Selected stationary | 0.934 [0.919, 0.949] | 0.995 |
+| Regime shift | Fixed circular | 0.936 [0.921, 0.951] | 0.995 |
+|  | Selected circular | 0.946 [0.932, 0.960] | 0.996 |
+|  | Selected stationary | 0.941 [0.926, 0.956] | 0.996 |
+
+At n=500, selected-block methods still do not restore nominal familywise coverage in the two AR settings or Student-t5; all corresponding Monte Carlo intervals exclude 0.95. The fixed circular method likewise undercovers in those cases. Results are near nominal in iid Gaussian, GARCH-like, and this regime-shift design, so performance is process-dependent rather than robust. Marginal coverage stays around 0.988–0.996 despite familywise shortfall. Selected-block methods used longer blocks under stronger persistence and took about 0.051–0.062 seconds per window versus 0.035–0.039 seconds for the fixed method in this run, without resolving the principal coverage failures. These findings strengthen the case to present current edge and stability outputs as exploratory/descriptive, not calibrated simultaneous inference. They do not establish that every alternative method fails, and this benchmark remains a single implementation without independent statistical code review.
+
 
 ## Novelty and AADM fit follow-up (14 December 2026)
 
