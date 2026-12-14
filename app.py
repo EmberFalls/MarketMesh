@@ -18,6 +18,7 @@ from marketmesh.modular import ModularArithmeticEngine as Modular
 from marketmesh.recurrence import RecurrenceSolver
 from marketmesh.relationship import RelationshipAnalyzer
 from marketmesh.stress_test import GraphStressTester
+from marketmesh.uncertainty import BlockBootstrapCorrelation
 from marketmesh.walk_analysis import WalkAnalyzer
 
 
@@ -72,7 +73,7 @@ with st.sidebar:
         st.session_state["marketmesh_config"] = {"data_source": data_source, "stocks": input_stocks, "start": input_start, "end": input_end, "threshold": input_threshold, "include_negative": input_negative}
     st.caption("An undirected edge is created when return correlation meets the selected threshold. Default rule: corr ≥ threshold.")
 
-page = st.sidebar.radio("Explore", ["Dashboard & Graph", "Graph Analysis", "Walks & Generating Functions", "Recurrence Lab", "Modular Cycle Analyzer", "Threshold Comparison", "Rolling Windows", "Stress Test", "Math Guide"])
+page = st.sidebar.radio("Explore", ["Dashboard & Graph", "Graph Analysis", "Walks & Generating Functions", "Recurrence Lab", "Modular Cycle Analyzer", "Threshold Comparison", "Rolling Windows", "Edge Uncertainty", "Stress Test", "Math Guide"])
 config = st.session_state["marketmesh_config"]
 selected, start, end, threshold, include_negative = config["stocks"], config["start"], config["end"], config["threshold"], config["include_negative"]
 if len(selected) < 2:
@@ -141,6 +142,20 @@ def graph_figure(g, colors=None):
     fig = go.Figure(edge_traces + [node_trace])
     fig.update_layout(height=490, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(visible=False), yaxis=dict(visible=False), plot_bgcolor="white", paper_bgcolor="white")
     return fig
+
+
+@st.cache_data(show_spinner=False, max_entries=12)
+def cached_uncertainty_estimate(returns, threshold, include_negative, replicates, block_length, confidence_level):
+    """Cache the expensive bootstrap by data and all inference settings."""
+    return BlockBootstrapCorrelation.estimate(
+        returns,
+        threshold=threshold,
+        include_negative=include_negative,
+        bootstrap_replicates=replicates,
+        block_length=block_length,
+        confidence_level=confidence_level,
+        random_state=0,
+    )
 
 
 def render_math_summary(g):
@@ -435,6 +450,76 @@ elif page == "Rolling Windows":
             st.plotly_chart(graph_figure(rolling_graphs[selected_window]), width="stretch", key="rolling_window_graph")
         else:
             st.info("There are not enough observations to build a rolling comparison.")
+
+elif page == "Edge Uncertainty":
+    st.subheader("How certain are the observed relationships?")
+    st.write("Joint moving-block resampling estimates uncertainty in each return correlation. The intervals are exploratory and depend on the selected window, block length, and confidence level.")
+    if len(returns) < BlockBootstrapCorrelation.MIN_OBSERVATIONS:
+        st.warning(f"Select a date range with at least {BlockBootstrapCorrelation.MIN_OBSERVATIONS} aligned return observations.")
+    elif len(selected) > BlockBootstrapCorrelation.MAX_ASSETS:
+        st.warning(f"Select no more than {BlockBootstrapCorrelation.MAX_ASSETS} stocks to keep the bootstrap responsive.")
+    else:
+        returns_fingerprint = hashlib.blake2b(
+            pd.util.hash_pandas_object(returns, index=True).values.tobytes(), digest_size=16
+        ).hexdigest()
+        with st.form("edge_uncertainty_controls"):
+            control_cols = st.columns(3)
+            uncertainty_threshold = control_cols[0].slider("Edge threshold", 0.0, 1.0, float(threshold), 0.01, key="uncertainty_threshold")
+            confidence_level = control_cols[1].slider("Confidence level", 0.80, 0.99, 0.95, 0.01, key="uncertainty_confidence")
+            replicates = control_cols[2].select_slider("Bootstrap replicates", options=[100, 200, 300, 500, 750, 1000], value=300, key="uncertainty_replicates")
+            max_block_length = max(1, min(60, len(returns) - 1))
+            default_block_length = min(5, max_block_length)
+            block_length = st.slider("Circular block length (trading days)", 1, max_block_length, default_block_length, key="uncertainty_block_length")
+            uncertainty_negative = st.checkbox("Include strong negative correlations", value=include_negative, key="uncertainty_include_negative")
+            submitted = st.form_submit_button("Estimate edge uncertainty", type="primary")
+
+        if submitted:
+            with st.spinner(f"Resampling {len(returns)} observations across {len(selected)} stocks…"):
+                try:
+                    result = cached_uncertainty_estimate(
+                        returns,
+                        float(uncertainty_threshold),
+                        bool(uncertainty_negative),
+                        int(replicates),
+                        int(block_length),
+                        float(confidence_level),
+                    )
+                    st.session_state["edge_uncertainty_result"] = result
+                    st.session_state["edge_uncertainty_signature"] = (
+                        tuple(selected), start.isoformat(), end.isoformat(), upload_fingerprint.hexdigest(), returns_fingerprint,
+                        float(uncertainty_threshold), bool(uncertainty_negative), int(replicates),
+                        int(block_length), float(confidence_level),
+                    )
+                except (TypeError, ValueError, FloatingPointError) as exc:
+                    st.error(str(exc))
+
+        active_signature = (
+            tuple(selected), start.isoformat(), end.isoformat(), upload_fingerprint.hexdigest(), returns_fingerprint,
+            float(st.session_state.get("uncertainty_threshold", threshold)),
+            bool(st.session_state.get("uncertainty_include_negative", include_negative)),
+            int(st.session_state.get("uncertainty_replicates", 300)),
+            int(st.session_state.get("uncertainty_block_length", default_block_length)),
+            float(st.session_state.get("uncertainty_confidence", 0.95)),
+        )
+        result = st.session_state.get("edge_uncertainty_result")
+        if result is None:
+            st.info("Choose the inference settings and run the estimator to see the supported and uncertain edges.")
+        elif st.session_state.get("edge_uncertainty_signature") != active_signature:
+            st.info("The settings have changed. Run the estimator again to update the results.")
+        else:
+            certain_graph, possible_graph = result.graphs()
+            metric_cols = st.columns(4)
+            metric_cols[0].metric("Return observations", result.observations)
+            metric_cols[1].metric("Supported edges", certain_graph.number_of_edges())
+            metric_cols[2].metric("Uncertain edges", possible_graph.number_of_edges() - certain_graph.number_of_edges())
+            metric_cols[3].metric("Simultaneous critical value", f"{result.simultaneous_critical_value:.2f}")
+            st.caption(f"Nominal {result.confidence_level:.0%} simultaneous bootstrap band over unordered stock pairs. Block length: {result.block_length} trading days · replicates: {result.bootstrap_replicates} · threshold: {active_signature[5]:.2f}.")
+            st.plotly_chart(graph_figure(certain_graph), width="stretch", key="edge_uncertainty_graph")
+            st.markdown("**Pair estimates** · Supported means the whole interval passes the threshold; uncertain means the interval overlaps it; below threshold means it does not pass.")
+            edge_table = result.edge_table()
+            if not edge_table.empty:
+                st.dataframe(edge_table.style.format({"Correlation": "{:.3f}", "Lower bound": "{:.3f}", "Upper bound": "{:.3f}"}), hide_index=True, width="stretch")
+            st.warning("Calibration has not been established. In the bundled AR(1) diagnostic (100 simulations, 250 observations, block length 5), nominal 95% simultaneous coverage was 89%, below target. Treat these bands as exploratory; do not use them for research conclusions until the method is corrected and independently validated. Correlation describes co-movement, not causation or predictability.")
 
 elif page == "Stress Test":
     st.subheader("Graph Stress Test")

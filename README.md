@@ -51,7 +51,7 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Choose a dataset, stocks, date range, and correlation threshold in the sidebar. **Use classroom demo** resets to all ten stocks and a 0.50 threshold for a more connected example. Pages cover the graph dashboard, graph algorithms and matrices, walk counts and generating functions, recurrence simulation, modular arithmetic and CRT, threshold comparison, rolling-window comparison, graph stress tests, and math explanations.
+Choose a dataset, stocks, date range, and correlation threshold in the sidebar. **Use classroom demo** resets to all ten stocks and a 0.50 threshold for a more connected example. Pages cover the graph dashboard, graph algorithms and matrices, walk counts and generating functions, recurrence simulation, modular arithmetic and CRT, threshold comparison, rolling-window comparison, exploratory edge-uncertainty analysis, graph stress tests, and math explanations.
 
 ## Data format
 
@@ -67,6 +67,19 @@ Each CSV requires a date and close-price column; common NSE headings such as `Da
 - The cycle analyzer models simulated periodic constraints; it does not identify or forecast market cycles.
 - The extended Yahoo Finance dataset uses the provider's daily `Close` field and may differ from the NSE archive sample's unadjusted `Close Price` values.
 - Threshold and rolling-window comparisons describe sensitivity in historical samples; they are not future relationship estimates.
+- The Edge Uncertainty page uses joint circular moving-block bootstrap intervals for pairwise return correlations. The simultaneous max-t intervals are exploratory; calibration depends on the return process, block length, sample size, and threshold. This implementation is not a claim of a novel method or guaranteed statistical coverage.
+
+## Edge uncertainty diagnostic
+
+Open **Edge Uncertainty**, choose a confidence level, bootstrap count, block length, and threshold, then submit the form. Whole date rows are resampled in circular blocks so same-day cross-stock observations remain together. The page labels an edge `supported` when its full interval passes the selected threshold, `uncertain` when its interval overlaps the threshold, and `below threshold` when it does not reach it. Constant series are labeled `undefined`; isolated stocks remain as vertices. At most 100 assets and at least 20 complete return observations are accepted.
+
+Run the included synthetic diagnostic from the repository root:
+
+```bash
+python scripts/benchmark_uncertainty.py
+```
+
+The script reports simultaneous interval coverage and edge recovery for a six-asset Gaussian AR(1) simulation with known correlations. In the default deterministic run, nominal 95% simultaneous coverage was 89% (100 simulations), below target. This diagnostic shows the current prototype is not calibrated well enough for research conclusions; its method needs correction and independent validation. Results are specific to the chosen simulation settings and do not validate inference for every financial dataset.
 
 ## Tests
 
@@ -80,7 +93,7 @@ The unit tests cover CSV cleaning and alignment, graph algorithms, walk counts, 
 
 ## Future extensions
 
-Rolling correlation networks, directed lagged relationships, weighted path analysis, centrality measures, live data providers, and exportable reports can be considered after the core educational application.
+Directed lagged relationships, weighted path analysis, centrality measures, live data providers, and exportable reports can be considered after the core educational application. A journal claim based on Edge Uncertainty still requires a literature review, statistical validation, and a distinct mathematical contribution.
 
 ## Screenshot
 
