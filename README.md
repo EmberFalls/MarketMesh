@@ -4,7 +4,7 @@
 
 MarketMesh turns selected stock closing-price series into a graph by calculating daily returns, comparing Pearson correlations, and adding an undirected edge when a selected threshold is met. It then demonstrates graph theory, recurrence relations, generating functions, and modular arithmetic in one classroom application.
 
-This is an educational discrete mathematics project. It does not predict prices, provide trading recommendations, optimize portfolios, or connect to a brokerage. Included CSV files contain historical NSE data; separately generated examples in `data/synthetic-demo/` are synthetic and labeled as such.
+This is an educational discrete mathematics project. It does not predict prices, provide trading recommendations, optimize or recommend portfolios, or connect to a brokerage. Its Portfolio Lab only compares historical outcomes for user-entered long-only weights against equal weights. Included CSV files contain historical NSE data; separately generated examples in `data/synthetic-demo/` are synthetic and labeled as such.
 
 ## Problem statement
 
@@ -34,6 +34,12 @@ Demonstrate how discrete mathematics concepts can be applied to stock relationsh
 - `marketmesh/stress_test.py`: vertex and edge removal comparisons.
 - `server.py`: lightweight standard-library web server, JSON API, SQLite accounts, and market analysis endpoint.
 - `web/`: regular HTML, CSS, and JavaScript frontend; no Streamlit runtime or frontend build step.
+
+## Interactive analysis tools
+
+The standalone analyzer includes the existing graph overview and structure view, plus threshold sweeps, rolling windows, a circular-block edge-uncertainty diagnostic, node/edge stress tests, binary-adjacency walk counts, recurrence generation, modular arithmetic, and a descriptive up/down/flat return-transition matrix. The Portfolio Lab compares a custom long-only allocation with equal weights over the selected historical dates. It reports compounded return, annualized return and volatility, maximum drawdown, Sharpe and Sortino ratios, daily 95% VaR/CVaR, and asset-return correlations. Weights are reset to their target each trading day. It is a historical calculator, not a personalized recommendation or future-performance estimate. The Math Lab also includes a pathwise correlation-bound calculator and a small graph-feasibility explorer. The latter uses alternating convex projections to search for a positive-semidefinite, unit-diagonal correlation matrix whose threshold graph matches a selected pattern. Its positive-margin output is a numerical witness subject to solver tolerance. A zero margin or a failure to converge does not prove infeasibility.
+
+The uncertainty bands are exploratory. The project benchmark work found undercoverage in several tested simulation settings, so the bands are not calibrated confidence intervals and must not be used as inferential evidence. Threshold sweeps, rolling windows, transition counts, and graph stress tests are descriptive of the selected historical sample.
 
 ## Setup
 
